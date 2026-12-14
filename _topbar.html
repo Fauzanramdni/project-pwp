@@ -1,0 +1,14 @@
+<header class="topbar">
+    <div>
+        <span class="muted">Workspace /</span>
+        <b>{{ halaman }}</b>
+    </div>
+    <div class="user-chip">
+        <span class="avatar">{{ session.get('nama', 'U')[0]|upper }}</span>
+        <span>
+            <b>{{ session.get('nama') }}</b>
+            <small>{{ 'Administrator' if session.get('role') == 'admin' else session.get('nama_usaha') }}</small>
+        </span>
+        <a class="logout" href="{{ url_for('logout') }}">Keluar</a>
+    </div>
+</header>

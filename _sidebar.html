@@ -1,0 +1,36 @@
+<aside class="sidebar">
+    <div class="brand">
+        <span class="brand-icon">U</span>
+        <div>
+            <b>UMKM Finance</b>
+            <small>Financial Dashboard</small>
+        </div>
+    </div>
+
+    <div class="nav-label">MENU UTAMA</div>
+
+    <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">
+        ▦ <span>Dashboard</span>
+    </a>
+
+    {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('daftar_pengguna') }}" class="{{ 'active' if request.endpoint in ['daftar_pengguna', 'edit_pengguna'] else '' }}">
+        ♙ <span>Data Pengguna</span>
+    </a>
+    <a href="{{ url_for('kelola_kategori') }}" class="{{ 'active' if request.endpoint == 'kelola_kategori' else '' }}">
+        ▤ <span>Kategori</span>
+    </a>
+    {% else %}
+    <a href="{{ url_for('daftar_transaksi') }}" class="{{ 'active' if request.endpoint in ['daftar_transaksi', 'tambah_transaksi', 'edit_transaksi'] else '' }}">
+        ⇄ <span>Transaksi</span>
+    </a>
+    <a href="{{ url_for('laporan') }}" class="{{ 'active' if request.endpoint == 'laporan' else '' }}">
+        ▤ <span>Laporan</span>
+    </a>
+    {% endif %}
+
+    <div class="sidebar-note">
+        <b>Kelola usaha lebih baik</b>
+        <p>Pantau arus kas dan kondisi keuangan usaha Anda.</p>
+    </div>
+</aside>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Pengguna | UMKM Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set halaman = "Data Pengguna" %}
+{% include "_sidebar.html" %}
+
+<main class="main">
+    {% include "_topbar.html" %}
+
+    <section class="content">
+        {% include "_pesan.html" %}
+
+        <div class="page-heading">
+            <div>
+                <p class="eyebrow">MANAJEMEN AKUN</p>
+                <h1>Data Pengguna UMKM</h1>
+                <p class="muted">Daftar akun pengguna yang terdaftar di sistem.</p>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>NAMA</th>
+                            <th>USERNAME</th>
+                            <th>EMAIL</th>
+                            <th>NAMA USAHA</th>
+                            <th>JUMLAH TRANSAKSI</th>
+                            <th>AKSI</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in pengguna %}
+                        <tr>
+                            <td><b>{{ p.nama }}</b></td>
+                            <td>{{ p.username }}</td>
+                            <td>{{ p.email }}</td>
+                            <td>{{ p.nama_usaha }}</td>
+                            <td>{{ p.jumlah_transaksi }}</td>
+                            <td>
+                                <div class="actions">
+                                    <a class="btn small light" href="{{ url_for('edit_pengguna', id=p.id) }}">Edit</a>
+                                    <form method="post" action="{{ url_for('hapus_pengguna', id=p.id) }}" onsubmit="return confirm('Hapus pengguna ini beserta transaksinya?')">
+                                        <button class="btn small danger">Hapus</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6">Belum ada pengguna.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </section>
+
+    <footer>© 2026 UMKM Finance · Sistem Analisis Keuangan Usaha</footer>
+</main>
+
+</body>
+</html>
