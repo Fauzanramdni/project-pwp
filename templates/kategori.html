@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kategori | UMKM Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set halaman = "Kategori" %}
+{% include "_sidebar.html" %}
+
+<main class="main">
+    {% include "_topbar.html" %}
+
+    <section class="content">
+        {% include "_pesan.html" %}
+
+        <div class="page-heading">
+            <div>
+                <p class="eyebrow">PENGATURAN DATA</p>
+                <h1>Kelola Kategori Transaksi</h1>
+                <p class="muted">Admin dapat menambah dan menghapus kategori pemasukan maupun pengeluaran.</p>
+            </div>
+        </div>
+
+        <div class="panel form-panel">
+            <h3>Tambah Kategori</h3>
+            <form method="post">
+                <div class="form-grid">
+                    <label>Nama Kategori
+                        <input name="nama" placeholder="Contoh: Perawatan Alat" required>
+                    </label>
+                    <label>Jenis
+                        <select name="jenis" required>
+                            <option value="">Pilih jenis</option>
+                            <option value="Pemasukan">Pemasukan</option>
+                            <option value="Pengeluaran">Pengeluaran</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button class="btn primary">＋ Tambah Kategori</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="panel">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>NAMA KATEGORI</th>
+                            <th>JENIS</th>
+                            <th>AKSI</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in categories %}
+                        <tr>
+                            <td><b>{{ c.nama }}</b></td>
+                            <td><span class="pill {{ 'income' if c.jenis == 'Pemasukan' else 'expense' }}">{{ c.jenis }}</span></td>
+                            <td>
+                                <form method="post" action="{{ url_for('hapus_kategori', id=c.id) }}" onsubmit="return confirm('Hapus kategori ini?')">
+                                    <button class="btn small danger">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3">Belum ada kategori.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </section>
+
+    <footer>© 2026 UMKM Finance · Sistem Analisis Keuangan Usaha</footer>
+</main>
+
+</body>
+</html>

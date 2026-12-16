@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | UMKM Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set halaman = "Dashboard" %}
+{% include "_sidebar.html" %}
+
+<main class="main">
+    {% include "_topbar.html" %}
+
+    <section class="content">
+        {% include "_pesan.html" %}
+
+        <div class="page-heading">
+            <div>
+                <p class="eyebrow">RINGKASAN USAHA</p>
+                <h1>{{ judul }}</h1>
+                <p class="muted">Selamat datang, {{ session.get('nama') }}. Berikut ringkasan data keuangan.</p>
+            </div>
+            {% if session.get('role') == 'pengguna' %}
+            <a class="btn primary" href="{{ url_for('tambah_transaksi') }}">＋ Tambah Transaksi</a>
+            {% endif %}
+        </div>
+
+        {% if session.get('role') == 'admin' %}
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-top">Total Pengguna</div>
+                <h2>{{ jumlah_pengguna }}</h2>
+                <small class="muted">Akun UMKM terdaftar</small>
+            </div>
+            <div class="stat-card">
+                <div class="stat-top">Total Transaksi</div>
+                <h2>{{ ringkasan.jumlah_transaksi }}</h2>
+                <small class="muted">Seluruh akun pengguna</small>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-top">Total Pemasukan</div>
+                <h2>{{ ringkasan.pemasukan|rupiah }}</h2>
+                <small class="positive">Uang masuk</small>
+            </div>
+            <div class="stat-card">
+                <div class="stat-top">Total Pengeluaran</div>
+                <h2>{{ ringkasan.pengeluaran|rupiah }}</h2>
+                <small class="negative">Uang keluar</small>
+            </div>
+            <div class="stat-card">
+                <div class="stat-top">Laba / Rugi</div>
+                <h2>{{ ringkasan.laba|rupiah }}</h2>
+                <small class="{{ 'positive' if ringkasan.laba >= 0 else 'negative' }}">
+                    {{ 'Surplus' if ringkasan.laba >= 0 else 'Defisit' }}
+                </small>
+            </div>
+            {% if session.get('role') == 'pengguna' %}
+            <div class="stat-card">
+                <div class="stat-top">Jumlah Transaksi</div>
+                <h2>{{ ringkasan.jumlah_transaksi }}</h2>
+                <small class="muted">Transaksi tercatat</small>
+            </div>
+            {% endif %}
+        </div>
+
+        {% include "_grafik.html" %}
+
+        <div class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h3>{{ 'Transaksi Terbaru Seluruh Pengguna' if session.get('role') == 'admin' else 'Transaksi Terbaru' }}</h3>
+                    <p>Aktivitas keuangan terakhir dicatat</p>
+                </div>
+            </div>
+
+            {% if transaksi %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>TANGGAL</th>
+                            <th>KATEGORI</th>
+                            <th>JENIS</th>
+                            <th>JUMLAH</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in transaksi %}
+                        <tr>
+                            <td>{{ t.tanggal.strftime('%d/%m/%Y') }}</td>
+                            <td>
+                                <b>{{ t.kategori }}</b>
+                                <small class="cell-sub">{{ t.keterangan or '-' }}</small>
+                            </td>
+                            <td><span class="pill {{ 'income' if t.jenis == 'Pemasukan' else 'expense' }}">{{ t.jenis }}</span></td>
+                            <td class="amount">{{ t.jumlah|rupiah }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty">Belum ada transaksi.</div>
+            {% endif %}
+        </div>
+
+    </section>
+
+    <footer>© 2026 UMKM Finance · Sistem Analisis Keuangan Usaha</footer>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | UMKM Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="auth-main">
+    <section class="auth-content">
+        {% include "_pesan.html" %}
+
+        <div class="auth-card">
+            <div class="auth-logo">U</div>
+            <p class="eyebrow">SELAMAT DATANG</p>
+            <h1>Login UMKM Finance</h1>
+            <p class="muted">Masuk untuk mengelola dan memantau keuangan usaha.</p>
+
+            <form method="post" class="auth-form">
+                <label>Username atau Email
+                    <input name="username" placeholder="Masukkan username atau email" required autofocus>
+                </label>
+                <label>Password
+                    <input type="password" name="password" placeholder="Masukkan password" required>
+                </label>
+                <button class="btn primary full-btn" type="submit">Masuk</button>
+            </form>
+
+            <p class="auth-switch">Belum punya akun? <a href="{{ url_for('register') }}">Daftar sebagai pengguna</a></p>
+            <div class="auth-hint">Admin dan pengguna masuk melalui halaman login yang sama.</div>
+        </div>
+
+    </section>
+</main>
+
+</body>
+</html>
