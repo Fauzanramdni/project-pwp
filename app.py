@@ -1,13 +1,21 @@
 import os
+from io import BytesIO
+from xml.sax.saxutils import escape
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 import psycopg2
 from psycopg2.extras import RealDictCursor
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify, send_file
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
+from openpyxl import Workbook
+from openpyxl.styles import Font
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
 load_dotenv()
 
@@ -19,7 +27,7 @@ DB_CONFIG = {
     "port": os.getenv("PGPORT", "5432"),
     "dbname": os.getenv("PGDATABASE", "umkm_keuangan"),
     "user": os.getenv("PGUSER", "postgres"),
-    "password": os.getenv("PGPASSWORD", ""),
+    "password": os.getenv("PGPASSWORD", "Fauzan1110"),
 }
 
 def get_db():
@@ -267,6 +275,34 @@ def dashboard():
     return render_template("dashboard.html", ringkasan=ringkasan, transaksi=transaksi,
                            jumlah_pengguna=jumlah_pengguna, judul=judul)
 
+# Data untuk grafik di dashboard (dibaca oleh static/grafik.js)
+@app.route("/api/grafik")
+@login_required
+def api_grafik():
+    # Sama seperti dashboard: admin lihat semua, pengguna hanya miliknya.
+    if session["role"] == "admin":
+        filter_sql, params = "", ()
+    else:
+        filter_sql, params = "WHERE pengguna_id=%s", (session["user_id"],)
+
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(f"SELECT tanggal, jenis, kategori, jumlah FROM transaksi {filter_sql}", params)
+            rows = cur.fetchall()
+    finally:
+        conn.close()
+
+    return jsonify([
+        {
+            "tanggal": t["tanggal"].isoformat(),   # contoh: 2026-12-14
+            "jenis": t["jenis"],                   # Pemasukan / Pengeluaran
+            "kategori": t["kategori"],
+            "jumlah": float(t["jumlah"]),
+        }
+        for t in rows
+    ])
+
 @app.route("/pengguna")
 @role_required("admin")
 def daftar_pengguna():
@@ -384,9 +420,8 @@ def hapus_transaksi(id):
     flash("Transaksi berhasil dihapus.", "success")
     return redirect(url_for("daftar_transaksi"))
 
-@app.route("/laporan")
-@role_required("pengguna")
-def laporan():
+# Rekap per bulan, dipakai halaman laporan, PDF, dan Excel
+def data_laporan(pengguna_id):
     conn = get_db()
     try:
         with conn.cursor() as cur:
@@ -397,11 +432,82 @@ def laporan():
                        COALESCE(SUM(jumlah) FILTER (WHERE jenis='Pengeluaran'),0) AS pengeluaran
                 FROM transaksi WHERE pengguna_id=%s
                 GROUP BY DATE_TRUNC('month', tanggal) ORDER BY urut DESC
-            """, (session["user_id"],))
-            rows = cur.fetchall()
+            """, (pengguna_id,))
+            return cur.fetchall()
     finally:
         conn.close()
-    return render_template("laporan.html", laporan=rows)
+
+@app.route("/laporan")
+@role_required("pengguna")
+def laporan():
+    return render_template("laporan.html", laporan=data_laporan(session["user_id"]))
+
+@app.route("/laporan/pdf")
+@role_required("pengguna")
+def laporan_pdf():
+    rows = data_laporan(session["user_id"])
+    style = getSampleStyleSheet()
+
+    # Isi tabel: judul kolom, data per bulan, lalu total
+    tabel = [["Bulan", "Pemasukan", "Pengeluaran", "Laba / Rugi"]]
+    for r in rows:
+        tabel.append([r["bulan"], rupiah(r["pemasukan"]), rupiah(r["pengeluaran"]),
+                      rupiah(r["pemasukan"] - r["pengeluaran"])])
+    masuk = sum(r["pemasukan"] for r in rows)
+    keluar = sum(r["pengeluaran"] for r in rows)
+    tabel.append(["TOTAL", rupiah(masuk), rupiah(keluar), rupiah(masuk - keluar)])
+
+    t = Table(tabel, colWidths=[110, 135, 135, 135], repeatRows=1)
+    t.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
+    ]))
+
+    file = BytesIO()   # PDF dibuat di memori, tidak disimpan di server
+    SimpleDocTemplate(file, pagesize=A4, leftMargin=40, rightMargin=40).build([
+        Paragraph("Laporan Keuangan Bulanan", style["Title"]),
+        Paragraph(escape(session.get("nama_usaha", "")), style["Heading2"]),
+        Paragraph("Dicetak: " + date.today().strftime("%d/%m/%Y"), style["Normal"]),
+        Spacer(1, 16),
+        t,
+    ])
+    file.seek(0)
+    return send_file(file, mimetype="application/pdf", as_attachment=True,
+                     download_name=f"laporan-{date.today()}.pdf")
+
+@app.route("/laporan/excel")
+@role_required("pengguna")
+def laporan_excel():
+    rows = data_laporan(session["user_id"])
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Laporan"
+    ws.append(["Bulan", "Pemasukan", "Pengeluaran", "Laba / Rugi"])
+
+    for i, r in enumerate(rows, start=2):   # baris 1 = judul kolom
+        ws.append([r["bulan"], r["pemasukan"], r["pengeluaran"], f"=B{i}-C{i}"])
+    if rows:
+        n = len(rows) + 1
+        ws.append(["TOTAL", f"=SUM(B2:B{n})", f"=SUM(C2:C{n})", f"=SUM(D2:D{n})"])
+        for sel in ws[ws.max_row]:
+            sel.font = Font(bold=True)
+
+    for sel in ws[1]:
+        sel.font = Font(bold=True)
+    for baris in ws.iter_rows(min_row=2, min_col=2):
+        for sel in baris:
+            sel.number_format = '"Rp" #,##0;-"Rp" #,##0'
+    for kolom in "ABCD":
+        ws.column_dimensions[kolom].width = 20
+
+    file = BytesIO()
+    wb.save(file)
+    file.seek(0)
+    return send_file(file, as_attachment=True, download_name=f"laporan-{date.today()}.xlsx",
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
 @app.route("/pengguna/<int:id>/edit", methods=["GET", "POST"])

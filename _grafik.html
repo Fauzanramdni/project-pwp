@@ -1,0 +1,20 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='grafik.css') }}">
+
+<div class="gf-filter">
+    <button type="button" data-bulan="1">1 Bulan</button>
+    <button type="button" data-bulan="3">3 Bulan</button>
+    <button type="button" data-bulan="6">6 Bulan</button>
+    <button type="button" data-bulan="12" class="aktif">12 Bulan</button>
+    <span id="gf-periode">Memuat grafik...</span>
+</div>
+
+<div class="gf-grid">
+    <div class="panel gf-kartu"><h3>Pemasukan vs Pengeluaran</h3><div class="gf-kanvas"><canvas id="g1"></canvas></div></div>
+    <div class="panel gf-kartu"><h3>Laba Bersih</h3><div class="gf-kanvas"><canvas id="g2"></canvas></div></div>
+    <div class="panel gf-kartu"><h3>Saldo Kas</h3><div class="gf-kanvas"><canvas id="g3"></canvas></div></div>
+    <div class="panel gf-kartu"><h3>Pengeluaran per Kategori</h3><div class="gf-kanvas"><canvas id="g4"></canvas></div></div>
+    <div class="panel gf-kartu"><h3>Pemasukan per Kategori</h3><div class="gf-kanvas"><canvas id="g5"></canvas></div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='grafik.js') }}"></script>
